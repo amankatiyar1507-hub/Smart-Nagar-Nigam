@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Home & Stats | Smart Nagar Nigam{% endblock %}
+
+{% block content %}
+<div class="hero-card p-4 p-md-5 mb-4 shadow-sm">
+    <div class="row align-items-center g-4">
+        <div class="col-lg-8">
+            <h1 class="fw-bold mb-2">Smart Nagar Nigam Grievance Portal</h1>
+            <p class="mb-4 opacity-90">
+                Apne ward ki samasya (road, sanitation, street light, water supply) darj karein aur unique Tracking ID se real-time resolution status dekhein.
+            </p>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'submit_complaint' %}" class="btn btn-light btn-lg fw-semibold text-dark">
+                    File Complaint
+                </a>
+                <a href="{% url 'track_complaint' %}" class="btn btn-outline-light btn-lg">
+                    Track Status
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="card stat-card p-3 bg-white">
+            <div class="text-muted small">Total Complaints</div>
+            <div class="fs-2 fw-bold text-primary">{{ total_complaints }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card p-3 bg-white">
+            <div class="text-muted small">Resolved</div>
+            <div class="fs-2 fw-bold text-success">{{ resolved_count }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card stat-card p-3 bg-white">
+            <div class="text-muted small">Pending / Active</div>
+            <div class="fs-2 fw-bold text-warning">{{ pending_count }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-6">
+        <div class="card stat-card p-3 bg-white h-100">
+            <h5 class="card-title mb-3">Ward-wise Complaints</h5>
+            <canvas id="wardChart" height="180"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card stat-card p-3 bg-white h-100">
+            <h5 class="card-title mb-3">Category-wise Complaints</h5>
+            <canvas id="categoryChart" height="180"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card stat-card p-3 bg-white">
+            <h5 class="mb-3">Ward Summary</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Ward</th>
+                            <th>Total</th>
+                            <th>Resolved</th>
+                            <th>Pending</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for w in ward_summary %}
+                            <tr>
+                                <td>Ward {{ w.ward_number }} - {{ w.ward_name }}</td>
+                                <td>{{ w.total }}</td>
+                                <td class="text-success fw-semibold">{{ w.resolved }}</td>
+                                <td class="text-warning fw-semibold">{{ w.pending }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="4" class="text-center text-muted">No wards added yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card stat-card p-3 bg-white">
+            <h5 class="mb-3">Category Summary</h5>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Category</th>
+                            <th>Total</th>
+                            <th>Resolved</th>
+                            <th>Pending</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for c in category_summary %}
+                            <tr>
+                                <td>{{ c.title }}</td>
+                                <td>{{ c.total }}</td>
+                                <td class="text-success fw-semibold">{{ c.resolved }}</td>
+                                <td class="text-warning fw-semibold">{{ c.pending }}</td>
+                            </tr>
+                        {% empty %}
+                            <tr><td colspan="4" class="text-center text-muted">No categories added yet.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+    const wardLabels = [{% for w in ward_summary %}"Ward {{ w.ward_number }}"{% if not forloop.last %}, {% endif %}{% endfor %}];
+    const wardTotals = [{% for w in ward_summary %}{{ w.total }}{% if not forloop.last %}, {% endif %}{% endfor %}];
+
+    const catLabels = [{% for c in category_summary %}"{{ c.title|escapejs }}"{% if not forloop.last %}, {% endif %}{% endfor %}];
+    const catTotals = [{% for c in category_summary %}{{ c.total }}{% if not forloop.last %}, {% endif %}{% endfor %}];
+
+    const wardCanvas = document.getElementById("wardChart");
+    if (wardCanvas && typeof Chart !== "undefined" && wardLabels.length > 0) {
+        new Chart(wardCanvas, {
+            type: "bar",
+            data: {
+                labels: wardLabels,
+                datasets: [{
+                    label: "Total Complaints",
+                    data: wardTotals,
+                    backgroundColor: "#2563eb",
+                    borderRadius: 6
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: { legend: { display: false } },
+                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+            }
+        });
+    }
+
+    const catCanvas = document.getElementById("categoryChart");
+    if (catCanvas && typeof Chart !== "undefined" && catLabels.length > 0) {
+        new Chart(catCanvas, {
+            type: "doughnut",
+            data: {
+                labels: catLabels,
+                datasets: [{
+                    data: catTotals,
+                    backgroundColor: ["#0d9488", "#2563eb", "#f59e0b", "#ef4444", "#8b5cf6", "#64748b"]
+                }]
+            },
+            options: { responsive: true }
+        });
+    }
+</script>
+{% endblock %}

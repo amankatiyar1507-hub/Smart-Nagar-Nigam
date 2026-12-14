@@ -1,0 +1,106 @@
+{% extends "base.html" %}
+
+{% block title %}File Complaint | Smart Nagar Nigam{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card stat-card p-4 bg-white">
+            <h3 class="mb-1">Submit a Civic Complaint</h3>
+            <p class="text-muted small mb-4">Submit karte hi aapko unique Tracking ID mil jayegi.</p>
+
+            <div id="duplicateWarning" class="alert alert-warning d-none" role="alert">
+                <strong>Note:</strong> Agar is ward aur category mein pehle se koi open complaint darj hai, toh submit karne se pehle <a href="{% url 'track_complaint' %}" class="alert-link">Track Status</a> par duplicate check kar lein.
+            </div>
+
+            <form method="post" enctype="multipart/form-data" id="complaintForm">
+                {% csrf_token %}
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Citizen Name *</label>
+                        <input type="text" name="citizen_name" class="form-control" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Phone Number *</label>
+                        <input type="text" name="phone_number" class="form-control" required>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label">Email</label>
+                        <input type="email" name="email" class="form-control">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Ward *</label>
+                        <select name="ward" id="wardSelect" class="form-select" required>
+                            <option value="">-- Select Ward --</option>
+                            {% for w in wards %}
+                                <option value="{{ w.id }}">Ward {{ w.ward_number }}: {{ w.ward_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">Issue Category *</label>
+                        <select name="category" id="categorySelect" class="form-select" required>
+                            <option value="">-- Select Category --</option>
+                            {% for c in categories %}
+                                <option value="{{ c.id }}">
+                                    {{ c.title }} ({{ c.department.name }} - SLA {{ c.default_sla_hours }}h)
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">Complaint Title *</label>
+                        <input type="text" name="title" class="form-control" placeholder="e.g., Broken streetlight near main road" required>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">Description *</label>
+                        <textarea name="description" rows="4" class="form-control" placeholder="Samasya ki poori jaankari aur exact location likhein..." required></textarea>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label">Before Photo (Optional)</label>
+                        <input type="file" name="before_image" id="beforeImageInput" class="form-control" accept="image/*"
+                               data-preview-target="#imagePreview" data-preview-wrapper="#previewWrapper">
+                        <div class="mt-2 d-none" id="previewWrapper">
+                            <img id="imagePreview" src="#" alt="Preview" class="preview-img">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4">Submit Complaint</button>
+                    <a href="{% url 'home' %}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const wardSelect = document.getElementById("wardSelect");
+        const categorySelect = document.getElementById("categorySelect");
+        const dupWarning = document.getElementById("duplicateWarning");
+
+        function toggleDuplicateHint() {
+            if (wardSelect && categorySelect && dupWarning) {
+                if (wardSelect.value && categorySelect.value) {
+                    dupWarning.classList.remove("d-none");
+                } else {
+                    dupWarning.classList.add("d-none");
+                }
+            }
+        }
+
+        if (wardSelect) wardSelect.addEventListener("change", toggleDuplicateHint);
+        if (categorySelect) categorySelect.addEventListener("change", toggleDuplicateHint);
+    });
+</script>
+{% endblock %}

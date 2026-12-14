@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}Update {{ complaint.tracking_id }} | Smart Nagar Nigam{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="card stat-card p-4 bg-white">
+            <span class="badge bg-dark mb-2">{{ complaint.tracking_id }}</span>
+            <h4>{{ complaint.title }}</h4>
+            <p class="text-secondary">{{ complaint.description }}</p>
+            <hr>
+            <div class="small">
+                <p class="mb-1"><strong>Citizen:</strong> {{ complaint.citizen_name }} ({{ complaint.phone_number }})</p>
+                <p class="mb-1"><strong>Ward:</strong> {% if complaint.ward %}Ward {{ complaint.ward.ward_number }} - {{ complaint.ward.ward_name }}{% else %}-{% endif %}</p>
+                <p class="mb-1"><strong>Category:</strong> {% if complaint.category %}{{ complaint.category.title }}{% else %}-{% endif %}</p>
+                <p class="mb-1"><strong>Current Status:</strong> {{ complaint.status }}</p>
+                <p class="mb-1"><strong>Assigned Officer:</strong> {% if complaint.assigned_officer %}{{ complaint.assigned_officer.user.username }}{% else %}Unassigned{% endif %}</p>
+            </div>
+
+            {% if complaint.before_image %}
+                <div class="mt-3">
+                    <div class="small fw-semibold mb-1">Before Photo</div>
+                    <img src="{{ complaint.before_image.url }}" alt="Before" class="preview-img">
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card stat-card p-4 bg-white mb-4">
+            <h5 class="mb-3">Update Complaint Status & Assignment</h5>
+            <form method="post" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="mb-3">
+                    <label class="form-label">Status</label>
+                    <select name="status" class="form-select">
+                        {% for st in status_choices %}
+                            <option value="{{ st }}" {% if complaint.status == st %}selected{% endif %}>{{ st }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                {% if is_admin_user %}
+                    <div class="mb-3">
+                        <label class="form-label">Assign Field Officer</label>
+                        <select name="assigned_officer" class="form-select">
+                            <option value="">-- Unassigned --</option>
+                            {% for off in officers %}
+                                <option value="{{ off.id }}" {% if complaint.assigned_officer_id == off.id %}selected{% endif %}>
+                                    {{ off.user.username }}{% if off.department %} ({{ off.department.name }}){% endif %}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                {% endif %}
+
+                <div class="mb-3">
+                    <label class="form-label">After Photo (Resolution Proof)</label>
+                    <input type="file" name="after_image" class="form-control" accept="image/*"
+                           data-preview-target="#afterPreviewImg" data-preview-wrapper="#afterPreviewWrapper">
+                    <div class="mt-2 {% if not complaint.after_image %}d-none{% endif %}" id="afterPreviewWrapper">
+                        <img id="afterPreviewImg"
+                             src="{% if complaint.after_image %}{{ complaint.after_image.url }}{% endif %}"
+                             alt="After" class="preview-img">
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Remarks / Action Note</label>
+                    <textarea name="remarks" rows="3" class="form-control" placeholder="Kya action liya gaya ya kya update hai..."></textarea>
+                </div>
+
+                <div class="d-flex gap-2">
+                    <button type="submit" class="btn btn-primary">Save Update</button>
+                    <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary">Back to Dashboard</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="card stat-card p-4 bg-white">
+            <h6 class="mb-3">Recent Logs</h6>
+            {% for log in logs %}
+                <div class="timeline-item">
+                    <div class="small fw-semibold">{{ log.old_status }} → {{ log.new_status }} <span class="text-muted fw-normal">({{ log.updated_at|date:"d M, h:i A" }})</span></div>
+                    {% if log.remarks %}<div class="small text-secondary">{{ log.remarks }}</div>{% endif %}
+                </div>
+            {% empty %}
+                <div class="small text-muted">No logs yet.</div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

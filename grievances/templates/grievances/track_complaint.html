@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Track Complaint | Smart Nagar Nigam{% endblock %}
+
+{% block content %}
+<div class="card stat-card p-4 bg-white mb-4">
+    <h3 class="mb-3">Track Complaint Status</h3>
+    <form method="get" class="row g-2">
+        <div class="col-md-9">
+            <input type="text" name="tracking_id" value="{{ tracking_id }}" class="form-control form-control-lg" placeholder="Enter Tracking ID (e.g., NGR-2026-A8K92)" required>
+        </div>
+        <div class="col-md-3 d-grid">
+            <button type="submit" class="btn btn-primary btn-lg">Track</button>
+        </div>
+    </form>
+</div>
+
+{% if complaint %}
+    <div class="card stat-card p-4 bg-white mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <div>
+                <span class="badge bg-dark fs-6 mb-1">{{ complaint.tracking_id }}</span>
+                <h4 class="mb-0">{{ complaint.title }}</h4>
+                <div class="text-muted small">
+                    {% if complaint.ward %}Ward {{ complaint.ward.ward_number }} ({{ complaint.ward.ward_name }}){% endif %}
+                    {% if complaint.category %} • {{ complaint.category.title }}{% endif %}
+                </div>
+            </div>
+            <div class="text-end">
+                <span class="badge fs-6 {% if complaint.status == 'Resolved' %}bg-success{% elif complaint.status == 'In Progress' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %}">
+                    {{ complaint.status }}
+                </span>
+                {% if sla_status %}
+                    <div class="mt-1">
+                        <span class="badge {% if sla_status == 'overdue' %}bg-danger{% elif sla_status == 'at_risk' %}bg-warning text-dark{% elif sla_status == 'resolved' %}bg-success{% else %}bg-secondary{% endif %}">
+                            SLA: {{ sla_status|upper }}
+                        </span>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <p class="mb-3">{{ complaint.description }}</p>
+
+        <div class="row small text-muted g-2 border-top pt-3">
+            <div class="col-md-4"><strong>Citizen:</strong> {{ complaint.citizen_name }}</div>
+            <div class="col-md-4"><strong>Priority:</strong> {{ complaint.priority }}</div>
+            <div class="col-md-4">
+                <strong>SLA Deadline:</strong>
+                {% if complaint.sla_deadline %}{{ complaint.sla_deadline|date:"d M Y, h:i A" }}{% else %}Not set{% endif %}
+            </div>
+        </div>
+
+        <div class="row g-3 mt-3">
+            {% if complaint.before_image %}
+                <div class="col-md-6">
+                    <div class="fw-semibold small mb-1">Before Photo</div>
+                    <img src="{{ complaint.before_image.url }}" alt="Before" class="preview-img">
+                </div>
+            {% endif %}
+            {% if complaint.after_image %}
+                <div class="col-md-6">
+                    <div class="fw-semibold small mb-1">After Photo</div>
+                    <img src="{{ complaint.after_image.url }}" alt="After" class="preview-img">
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="card stat-card p-4 bg-white mb-4">
+        <h5 class="mb-3">Status History Timeline</h5>
+        {% for log in logs %}
+            <div class="timeline-item">
+                <div class="fw-semibold">
+                    {{ log.old_status }} → {{ log.new_status }}
+                    <span class="text-muted fw-normal small">({{ log.updated_at|date:"d M Y, h:i A" }})</span>
+                </div>
+                {% if log.remarks %}
+                    <div class="small text-secondary">{{ log.remarks }}</div>
+                {% endif %}
+                {% if log.updated_by %}
+                    <div class="small text-muted">Updated by: {{ log.updated_by.user.username }}</div>
+                {% endif %}
+            </div>
+        {% empty %}
+            <p class="text-muted mb-0">No status logs recorded yet.</p>
+        {% endfor %}
+    </div>
+
+    {% if complaint.status == "Resolved" %}
+        <div class="card stat-card p-4 bg-white">
+            <h5 class="mb-3">Citizen Feedback & Rating</h5>
+            <form method="post">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="feedback">
+                <input type="hidden" name="tracking_id" value="{{ complaint.tracking_id }}">
+
+                <div class="mb-3">
+                    <label class="form-label">Rating (1 to 5)</label>
+                    <select name="rating" class="form-select" style="max-width: 180px;">
+                        <option value="">-- Select Rating --</option>
+                        {% for r in "12345" %}
+                            <option value="{{ r }}" {% if complaint.rating|stringformat:"s" == r %}selected{% endif %}>{{ r }} Star</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Feedback</label>
+                    <textarea name="citizen_feedback" rows="3" class="form-control" placeholder="Resolution quality ke baare mein apni rai likhein...">{{ complaint.citizen_feedback|default:"" }}</textarea>
+                </div>
+
+                <button type="submit" class="btn btn-success">Submit Feedback</button>
+            </form>
+        </div>
+    {% endif %}
+{% endif %}
+{% endblock %}
